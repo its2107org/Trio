@@ -1,0 +1,26 @@
+# Our own addition (not from nightscout/Trio): the repository is public, so anyone could
+# download the signed app file that "4. Build Trio" keeps after each build. TestFlight already
+# has the app, so this deletes those downloads as soon as each build finishes.
+# Separate file on purpose, so syncing with nightscout/Trio never conflicts with it.
+name: zz Remove public build downloads
+on:
+  workflow_run:
+    workflows: ["4. Build Trio"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  remove:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete the build's downloadable files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for id in $(gh api "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" && echo "Deleted download $id"
+          done
